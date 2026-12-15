@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Screening Budget Calculator</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172b4d;--muted:#66758a;--line:#e3eaf2;--green:#087f5b;--green-bg:#e6f5ef;--red:#c0392b;--blue:#2457a7;--shadow:0 8px 28px rgba(25,50,80,.07)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1050px;margin:0 auto;padding:28px 18px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.kicker{color:var(--green);font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:5px 0 7px}
+.sub,.muted{color:var(--muted)}.sub{margin:0}
+.pulse{font-size:40px;background:var(--green-bg);border-radius:18px;padding:14px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0}
+.card,.panel,.test{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+.card{padding:18px}.card .label{font-size:13px;color:var(--muted)}.metric{font-size:clamp(22px,3vw,30px);font-weight:800;margin-top:5px;font-variant-numeric:tabular-nums}
+.panel{padding:20px;margin-top:16px}.panel h2{font-size:19px;margin:0 0 14px}
+label{font-weight:650;font-size:13px;display:block;margin-bottom:6px}
+input{font:inherit}input[type=number]{width:100%;border:1px solid #ccd7e4;border-radius:9px;padding:10px 11px;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid #c9dcfa;border-color:var(--blue)}
+.budget-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end}
+.progress-meta{display:flex;justify-content:space-between;gap:10px;margin:15px 0 7px;font-size:13px;color:var(--muted)}
+.track{height:11px;background:#e8edf3;border-radius:99px;overflow:hidden}.bar{height:100%;width:0;background:var(--green);transition:width .2s}.bar.over{background:var(--red)}
+.test-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.test{padding:15px;box-shadow:none}.test-top{display:flex;align-items:center;gap:10px}
+.test-top input{width:18px;height:18px;accent-color:var(--green);flex:none}
+.test-name{font-weight:750;flex:1}.line-total{font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:13px 0 0 28px}
+.summary-list{display:grid;gap:9px}.summary-line{display:flex;justify-content:space-between;gap:12px}.summary-line strong{font-variant-numeric:tabular-nums}
+.final{border-top:1px solid var(--line);padding-top:13px;margin-top:5px;font-size:18px;font-weight:800}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button{border:0;border-radius:10px;padding:11px 16px;font:700 14px system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;cursor:pointer}
+.primary{background:var(--green);color:white}.secondary{background:#edf2f7;color:var(--ink)}button:hover{filter:brightness(.96)}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:700px){.cards{grid-template-columns:1fr 1fr}.cards .card:last-child{grid-column:1/-1}.test-grid{grid-template-columns:1fr}.wrap{padding:20px 13px 36px}.panel{padding:16px}}
+@media(max-width:430px){header{align-items:flex-start}.pulse{font-size:30px;padding:10px}.budget-row{grid-template-columns:1fr}.fields{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <div class="kicker">Screening programme planner</div>
+    <h1>Health Screening Budget</h1>
+    <p class="sub">Interactive cost calculator · Bangladesh · Bangladeshi Taka (৳)</p>
+  </div>
+  <div class="pulse" aria-hidden="true">＋</div>
+</header>
+
+<section class="cards" aria-live="polite">
+  <div class="card"><div class="label">Estimated total cost</div><div class="metric" id="totalMetric">৳0</div></div>
+  <div class="card"><div class="label">Tests selected</div><div class="metric" id="countMetric">0 / 16</div></div>
+  <div class="card"><div class="label" id="balanceLabel">Remaining budget</div><div class="metric" id="balanceMetric">৳0</div></div>
+</section>
+
+<section class="panel">
+  <h2>Programme budget</h2>
+  <div class="budget-row">
+    <div><label for="budget">Enter your available budget (৳)</label><input id="budget" type="number" min="0" step="1" value="15000"></div>
+    <div class="muted" id="budgetStatus">Within budget</div>
+  </div>
+  <div class="progress-meta"><span>Budget utilization</span><strong id="utilization">0%</strong></div>
+  <div class="track"><div class="bar" id="progressBar"></div></div>
+</section>
+
+<section class="panel">
+  <h2>Select tests and adjust prices</h2>
+  <p class="muted" style="margin-top:-7px">Select the services you need, then edit unit prices and quantities. Totals update automatically.</p>
+  <div class="test-grid" id="testList"></div>
+</section>
+
+<section class="panel" aria-live="polite">
+  <h2>Budget summary</h2>
+  <div class="summary-list">
+    <div class="summary-line"><span class="muted">Selected tests</span><strong id="summaryCount">0</strong></div>
+    <div class="summary-line"><span class="muted">Estimated total</span><strong id="summaryTotal">৳0</strong></div>
+    <div class="summary-line"><span class="muted">Available budget</span><strong id="summaryBudget">৳0</strong></div>
+    <div class="summary-line final"><span id="summaryBalanceLabel">Remaining budget</span><strong id="summaryBalance">৳0</strong></div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="copyBtn" type="button">Copy budget report</button>
+    <button class="secondary" id="resetBtn" type="button">Reset calculator</button>
+  </div>
+  <p class="note">Prices are provisional planning estimates in BDT, not confirmed laboratory quotations. Confirm current rates with the diagnostic provider. TB screening and cancer-marker costs depend on the specific method or markers selected. Reactive HIV and hepatitis screening results require appropriate confirmatory testing and counselling.</p>
+</section>
+<footer>Health Screening Budget Calculator · Your changes are saved in this browser on this device.</footer>
+</div>
+<script>
+const defaults = [
+  ["TB Screening",500],["Hearing Test",1000],["Eye Screening",1000],
+  ["Blood Pressure (BP)",100],["Mental Health Screening",500],["RBS",250],
+  ["CBC",400],["CXR",600],["USG",1800],["Cancer Markers",2500],
+  ["Liver Function Test (LFT)",1000],["Kidney Function Test (KFT)",1000],
+  ["HIV Screening",500],["Hepatitis B (HBsAg)",500],
+  ["Hepatitis C (Anti-HCV)",700],["HbA1c",500]
+];
+const STORAGE_KEY = "healthScreeningBudget_v1";
+let state = defaults.map(([name,price])=>({name,price,qty:1,enabled:true}));
+let budget = 15000;
+const $ = id => document.getElementById(id);
+const money = n => "৳" + Math.round(n).toLocaleString("en-IN");
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify({state,budget}));}catch(e){}}
+function load(){try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY));if(saved&&Array.isArray(saved.state)&&saved.state.length===defaults.length){state=saved.state;budget=Math.max(0,Number(saved.budget)||0);}}catch(e){}}
+function renderTests(){
+  $("testList").innerHTML="";
+  state.forEach((item,index)=>{
+    const article=document.createElement("article");article.className="test";
+    const top=document.createElement("div");top.className="test-top";
+    const check=document.createElement("input");check.type="checkbox";check.checked=item.enabled;check.setAttribute("aria-label","Select "+item.name);
+    check.addEventListener("change",()=>{item.enabled=check.checked;update();});
+    const name=document.createElement("div");name.className="test-name";name.textContent=item.name;
+    const line=document.createElement("div");line.className="line-total";line.textContent=item.enabled?money(item.price*item.qty):"—";
+    top.append(check,name,line);article.append(top);
+    const fields=document.createElement("div");fields.className="fields";
+    const priceWrap=document.createElement("div"),qtyWrap=document.createElement("div");
+    const priceLabel=document.createElement("label");priceLabel.textContent="Unit price (৳)";
+    const price=document.createElement("input");price.type="number";price.min="0";price.step="1";price.value=item.price;price.disabled=!item.enabled;
+    price.addEventListener("input",()=>{item.price=Math.max(0,Number(price.value)||0);line.textContent=money(item.price*item.qty);updateSummary();save();});
+    priceWrap.append(priceLabel,price);
+    const qtyLabel=document.createElement("label");qtyLabel.textContent="Quantity";
+    const qty=document.createElement("input");qty.type="number";qty.min="1";qty.step="1";qty.value=item.qty;qty.disabled=!item.enabled;
+    qty.addEventListener("input",()=>{item.qty=Math.max(1,Math.floor(Number(qty.value)||1));line.textContent=money(item.price*item.qty);updateSummary();save();});
+    qtyWrap.append(qtyLabel,qty);fields.append(priceWrap,qtyWrap);article.append(fields);$("testList").append(article);
+  });
+}
+function calculate(){const selected=state.filter(x=>x.enabled);return {selected,total:selected.reduce((s,x)=>s+x.price*x.qty,0)};}
+function updateSummary(){
+  const {selected,total}=calculate(),remaining=budget-total,util=budget>0?total/budget*100:0;
+  $("totalMetric").textContent=money(total);$("countMetric").textContent=`${selected.length} / ${state.length}`;
+  $("balanceLabel").textContent=remaining>=0?"Remaining budget":"Budget deficit";
+  $("balanceMetric").textContent=money(Math.abs(remaining));$("balanceMetric").style.color=remaining>=0?"var(--green)":"var(--red)";
+  $("budgetStatus").textContent=remaining>=0?"Within budget":"Over budget";
+  $("budgetStatus").style.color=remaining>=0?"var(--green)":"var(--red)";
+  $("utilization").textContent=budget>0?Math.round(util)+"%":"—";
+  $("progressBar").style.width=budget>0?Math.min(100,util)+"%":"0%";
+  $("progressBar").classList.toggle("over",remaining<0);
+  $("summaryCount").textContent=selected.length;$("summaryTotal").textContent=money(total);$("summaryBudget").textContent=money(budget);
+  $("summaryBalanceLabel").textContent=remaining>=0?"Remaining budget":"Budget deficit";$("summaryBalance").textContent=money(Math.abs(remaining));
+}
+function update(){updateSummary();renderTests();save();}
+$("budget").addEventListener("input",()=>{budget=Math.max(0,Number($("budget").value)||0);updateSummary();save();});
+$("copyBtn").addEventListener("click",async()=>{
+  const {selected,total}=calculate(),remaining=budget-total;
+  const report=["HEALTH SCREENING BUDGET REPORT","",...selected.map(x=>`${x.name}: ${x.qty} x ${money(x.price)} = ${money(x.qty*x.price)}`),"",`Selected tests: ${selected.length}`,`Total: ${money(total)}`,`Budget: ${money(budget)}`,`${remaining>=0?"Remaining budget":"Budget deficit"}: ${money(Math.abs(remaining))}`].join("\n");
+  try{await navigator.clipboard.writeText(report);$("copyBtn").textContent="Copied!";setTimeout(()=>$("copyBtn").textContent="Copy budget report",1800);}
+  catch(e){const area=document.createElement("textarea");area.value=report;document.body.append(area);area.select();document.execCommand("copy");area.remove();$("copyBtn").textContent="Copied!";setTimeout(()=>$("copyBtn").textContent="Copy budget report",1800);}
+});
+$("resetBtn").addEventListener("click",()=>{state=defaults.map(([name,price])=>({name,price,qty:1,enabled:true}));budget=15000;$("budget").value=budget;update();});
+load();$("budget").value=budget;renderTests();updateSummary();
+</script>
+</body>
+</html>
